@@ -403,10 +403,11 @@ INFO:     Application startup complete.</code></pre>
         </div>
 
         <div class="callout callout--note">
-          <p class="callout__label">No GPU and no Redis? Simulated training</p>
-          <p>To look around before you set up Redis, switch the backend to simulated training. Stop uvicorn, run this in <code>backend/</code> (it works with both GNU and macOS <code>sed</code>; or edit the two lines in <code>.env</code> by hand), then start uvicorn again:</p>
-          <pre class="code-block"><code>sed -i.bak 's/^TRAINING_BACKEND=.*/TRAINING_BACKEND="simulate"/; s/^ALLOW_SIMULATED_TRAINING=.*/ALLOW_SIMULATED_TRAINING=true/' .env &amp;&amp; rm .env.bak</code></pre>
-          <p>Neither line is the default: the shipped <code>.env</code> has <code>TRAINING_BACKEND="external"</code> and <code>ALLOW_SIMULATED_TRAINING=false</code>. In simulate mode you can skip Step 3, and Step 8's run completes in under a minute with a loss curve. It trains no weights, though, so it gets no lift check: <strong>Results → Verdict</strong> says it is a simulated run with nothing to score against the base model, and the scorecard reads NOT EVALUATED. The tutorials that train need real runs, so set both lines back (and do Step 3) before you start them.</p>
+          <p class="callout__label">No GPU and no Redis? The local runtime</p>
+          <p>You can train for real without Redis or a worker: the backend runs the training script itself. Stop uvicorn, run this in <code>backend/</code> (it works with both GNU and macOS <code>sed</code>; or edit the line in <code>.env</code> by hand), then start uvicorn again:</p>
+          <pre class="code-block"><code>sed -i.bak 's/^TRAINING_BACKEND=.*/TRAINING_BACKEND="local"/' .env &amp;&amp; rm .env.bak</code></pre>
+          <p>It isn't the default: the shipped <code>.env</code> has <code>TRAINING_BACKEND="external"</code>. With <code>local</code> you can skip Step 3. The backend trains one run at a time, and a restart stops a run (so does <code>uvicorn --reload</code> when it picks up a file change). On a machine without CUDA, <strong>Train</strong> shows a <strong>Quick real run (CPU)</strong> card: 60 LoRA steps on the base model, then the automatic check scores the base model and the fine-tune on the test rows. On the Support FAQ demo it took 3.1 minutes from a fresh project to the verdict on our test machine (CPU only, 8 threads); a laptop takes a few minutes more. With 21 test rows the result usually reads "within noise": a quick run shows the direction, and the Verdict card says what that many rows can detect.</p>
+          <p>Only want to look around? <code>TRAINING_BACKEND="simulate"</code> plus <code>ALLOW_SIMULATED_TRAINING=true</code> walks the pipeline and draws a loss curve in under a minute, but it trains no weights, so it gets no lift check and the scorecard reads NOT EVALUATED.</p>
         </div>
 
         <h2 id="worker">Step 3 — Start Redis and the Celery worker</h2>
@@ -562,6 +563,7 @@ npm run dev</code></pre>
           </li>
           <li><strong>Stop or keep it.</strong> Click <strong>Cancel</strong> on the run if you only wanted the check, or let it finish: when it completes, BrewSLM queues a second Job in the bell that scores the base model and the trained one on the held-out split (Tutorial 1 explains that comparison).</li>
         </ol>
+        <p>With the local runtime (<code>TRAINING_BACKEND="local"</code>) and no GPU, use the <strong>Quick real run (CPU)</strong> card above the Train form instead: <strong>Start quick run</strong>, then <strong>Launch</strong>. There is no worker terminal to watch; the run's log streams on the run's dashboard, and the bell reads <code>Quick run (60 steps on CPU)</code> when it and its lift check finish.</p>
         <p><strong>✓ Checkpoint:</strong> the worker terminal shows <code>Starting training job for experiment &lt;n&gt;</code>, the run's log is streaming, and the bell entry for the run is in progress. Two failures are common, and each points at one box in the diagram above:</p>
         <ul>
           <li><strong>The run is marked Failed at once, with a dispatch error:</strong> Redis isn't running. Start it (Step 3) and click <strong>Train</strong> again.</li>
