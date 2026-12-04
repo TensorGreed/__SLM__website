@@ -146,6 +146,8 @@ def page_type(rel: str) -> str:
     if len(parts) == 1 and fnmatch.fnmatch(rel, CFG["feed"]["posts"]):
         return "post"
     if parts[0] == "academy":
+        if rel == "academy/course/index.html":
+            return "academy_page"   # the paid-course landing page, not a track
         if len(parts) == 2:
             return {"index.html": "academy_index", "glossary.html": "glossary",
                     "certificate.html": "certificate",
